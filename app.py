@@ -49,45 +49,55 @@ async def search_player(req: SearchRequest):
     
     search_name = req.name.lower()
     
-    # ค้นหาชื่อในตาราง
+    # 1. ค้นหาคนต้นแบบ
     target = df[df['Player'].str.lower().str.contains(search_name, na=False)]
     
     if target.empty:
         return {"results": []}
 
-    # เอาคนแรกที่เจอเป็นต้นแบบ
+    # ได้ตัวคนต้นแบบ (Target)
+    target_row = target.iloc[0] # คนแรกที่เจอ
     target_idx = target.index[0]
     target_vector = X_scaled[target_idx].reshape(1, -1)
     
-    # คำนวณความเหมือน (Cosine Similarity)
+    # 2. คำนวณความเหมือน
     sim_scores = cosine_similarity(target_vector, X_scaled)[0]
-    
-    # สร้างตารางผลลัพธ์
     results_df = df.copy()
     results_df['Similarity'] = sim_scores * 100
     
-    # เลือก Top 5 (ตัดคนแรกออกเพราะคือตัวเอง)
+    # 3. เลือก Top 5
     top_5 = results_df.sort_values('Similarity', ascending=False).iloc[1:6]
     
-    # เตรียมข้อมูลส่งกลับไปที่ HTML
+    # 4. [เพิ่มใหม่!] เตรียมข้อมูลคนต้นแบบ (Target Info)
+    # เพื่อส่งกลับไปโชว์ที่หัวข้อเว็บ
+    target_role = target_row['Archetype'] if 'Archetype' in target_row else 'General'
+    target_info = {
+        "name": target_row['Player'],
+        "cluster": target_role,          # ชื่อ Cluster ที่ถูกต้องจาก Model ของคุณ
+        "position": target_row.get('Pos', req.position),
+        "squad": target_row['Squad']
+    }
+    
+    # 5. เตรียมรายชื่อคนเหมือน (Results)
     response_data = []
     for _, row in top_5.iterrows():
-        # ดึง Role (ถ้าไม่มีคอลัมน์ Archetype ให้ใช้ General)
         role = row['Archetype'] if 'Archetype' in row else 'General'
-        
         response_data.append({
             "name": row['Player'],
             "team": row['Squad'],
             "position": row.get('Pos', req.position),
             "cluster": role,
-            # ส่งค่าสถิติจริงๆ กลับไป (ถ้าไม่มีคอลัมน์นั้นให้ส่ง 0)
             "gls": f"{row.get('Gls_per_90', 0):.2f}",
             "ast": f"{row.get('Ast_per_90', 0):.2f}",
             "tkl": f"{row.get('Tkl_per_90', 0):.2f}",
             "similarity": f"{row['Similarity']:.1f}"
         })
         
-    return {"results": response_data}
+    # ส่งกลับทั้ง Target และ Results
+    return {
+        "target": target_info, 
+        "results": response_data
+    }
 
 # --- 4. ROUTE: แสดงหน้าเว็บ (HTML) ---
 @app.get("/", response_class=HTMLResponse)
