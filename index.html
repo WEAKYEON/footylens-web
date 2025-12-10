@@ -125,38 +125,52 @@
   <section id="search" class="cv border-t border-white/5">
     <div class="max-w-7xl mx-auto px-4 md:px-6 py-20">
       <h2 class="text-4xl md:text-5xl font-bold mb-4 fade-in">Player Similarity Search</h2>
-      <p class="text-emerald-100/80 text-lg mb-10 fade-in">Find players with similar playing styles using AI clustering</p>
+      <p class="text-emerald-100/80 text-lg mb-10 fade-in">Find players with similar playing styles using AI clustering
+      </p>
+  
       <div class="grid lg:grid-cols-3 gap-6">
+  
         <div class="glass rounded-3xl p-6 fade-in">
           <label class="block text-sm font-medium text-emerald-300 mb-2">Player Name</label>
-          <input type="text" placeholder="e.g., Bruno Fernandes" class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all" />
+          <input type="text" placeholder="e.g., Bruno Fernandes"
+            class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all" />
+  
           <label class="block text-sm font-medium text-emerald-300 mb-2 mt-4">Position</label>
-          <select class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all">
+          <select
+            class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all">
             <option>MF — Midfielders</option>
             <option>FWD — Forwards</option>
             <option>DF — Defenders</option>
             <option>GK — Goalkeepers</option>
           </select>
+  
           <label class="block text-sm font-medium text-emerald-300 mb-2 mt-4">Team (Optional)</label>
-          <input type="text" placeholder="e.g., Manchester Utd" class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all" />
-          <button class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 px-6 py-4 rounded-xl font-semibold shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 hover:scale-105">
+          <input type="text" placeholder="e.g., Manchester Utd"
+            class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all" />
+  
+          <button onclick="searchPlayer()"
+            class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 px-6 py-4 rounded-xl font-semibold shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 hover:scale-105">
             Find Similar Players
           </button>
-          <p class="text-xs text-emerald-200/60 mt-3">* Results filtered by cluster and position, ranked by similarity score</p>
+  
+          <p class="text-xs text-emerald-200/60 mt-3">* Results filtered by cluster and position, ranked by similarity
+            score</p>
         </div>
-
+  
         <div class="lg:col-span-2 glass rounded-3xl p-6 fade-in">
+  
           <div class="flex items-center justify-between mb-6">
             <div>
               <div class="text-sm text-emerald-300 mb-1">Reference Player</div>
               <div class="text-2xl font-bold">
-                <span id="ref-name">Bruno Fernandes</span>
-                
-                <span id="ref-cluster" class="text-sm font-normal text-emerald-300 ml-3 px-3 py-1 rounded-lg glass">Cluster: Attacking Midfielder</span>
+                <span id="ref-name">Player Name</span>
+                <span id="ref-cluster"
+                  class="text-sm font-normal text-emerald-300 ml-3 px-3 py-1 rounded-lg glass">Cluster: -</span>
               </div>
             </div>
-            <div id="ref-pos" class="text-emerald-200 font-medium">Position: MF</div>
+            <div id="ref-pos" class="text-emerald-200 font-medium">Position: -</div>
           </div>
+  
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <thead>
@@ -168,72 +182,56 @@
                   <th class="text-right py-3 font-semibold">Gls/90</th>
                   <th class="text-right py-3 font-semibold">Ast/90</th>
                   <th class="text-right py-3 font-semibold">Tkl/90</th>
+                  <th class="text-right py-3 font-semibold">Sim %</th>
                 </tr>
               </thead>
               <tbody id="player-table-body">
-                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td class="py-4 font-semibold">Bruno Fernandes</td>
-                  <td class="py-4 text-emerald-100/70">Man Utd</td>
-                  <td class="py-4">MF</td>
-                  <td class="py-4">Attacking Midfielder</td>
-                  <td class="py-4 text-right font-medium">0.30</td>
-                  <td class="py-4 text-right font-medium">0.31</td>
-                  <td class="py-4 text-right font-medium">1.50</td>
-                </tr>
-                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
-                  <td class="py-4 font-semibold">Kevin De Bruyne</td>
-                  <td class="py-4 text-emerald-100/70">Man City</td>
-                  <td class="py-4">MF</td>
-                  <td class="py-4">Attacking Midfielder</td>
-                  <td class="py-4 text-right font-medium">0.33</td>
-                  <td class="py-4 text-right font-medium">0.60</td>
-                  <td class="py-4 text-right font-medium">1.20</td>
-                </tr>
-                <tr class="hover:bg-white/5 transition-colors">
-                  <td class="py-4 font-semibold">Martin Ødegaard</td>
-                  <td class="py-4 text-emerald-100/70">Arsenal</td>
-                  <td class="py-4">MF</td>
-                  <td class="py-4">Attacking Midfielder</td>
-                  <td class="py-4 text-right font-medium">0.36</td>
-                  <td class="py-4 text-right font-medium">0.22</td>
-                  <td class="py-4 text-right font-medium">1.10</td>
+                <tr>
+                  <td colspan="8" class="text-center py-8 text-emerald-100/40">Enter a name to start scouting...</td>
                 </tr>
               </tbody>
             </table>
           </div>
+  
+          <div class="border-t border-white/10 my-8"></div>
+  
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <div class="text-sm text-purple-300 mb-1">Future Stars</div>
+                <div class="text-2xl font-bold">
+                  Wonderkids Radar
+                  <span
+                    class="text-sm font-normal text-purple-200 ml-3 px-3 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">Age
+                    &le; 23</span>
+                </div>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-purple-300 border-b border-white/10">
+                    <th class="text-left py-3 font-semibold">Player</th>
+                    <th class="text-left py-3 font-semibold">Team</th>
+                    <th class="text-left py-3 font-semibold">Age</th>
+                    <th class="text-left py-3 font-semibold">Cluster</th>
+                    <th class="text-right py-3 font-semibold">Gls/90</th>
+                    <th class="text-right py-3 font-semibold">Ast/90</th>
+                    <th class="text-right py-3 font-semibold">Sim %</th>
+                  </tr>
+                </thead>
+                <tbody id="wonderkid-table-body">
+                  <tr>
+                    <td colspan="7" class="text-center py-8 text-purple-200/40">Enter a name to find wonderkids...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+  
         </div>
       </div>
     </div>
-
-    <div class="border-t border-white/10 my-8"></div>
-      <div class="glass rounded-3xl p-6 fade-in mt-8">
-        <div class="flex items-center justify-between mb-6">
-          <div>
-            <div class="text-sm text-purple-300 mb-1">Future Stars</div>
-            <div class="text-2xl font-bold">
-              👶 Wonderkids Radar
-              <span class="text-sm font-normal text-purple-200 ml-3 px-3 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">Age &le; 23</span>
-            </div>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-purple-300 border-b border-white/10">
-                <th class="text-left py-3 font-semibold">Player</th>
-                <th class="text-left py-3 font-semibold">Team</th>
-                <th class="text-left py-3 font-semibold">Age</th>
-                <th class="text-left py-3 font-semibold">Cluster</th>
-                <th class="text-right py-3 font-semibold">Gls/90</th>
-                <th class="text-right py-3 font-semibold">Ast/90</th>
-                <th class="text-right py-3 font-semibold">Sim %</th>
-              </tr>
-            </thead>
-            <tbody id="wonderkid-table-body">
-              </tbody>
-          </table>
-        </div>
-      </div>
   </section>
 
   <!-- RANKINGS -->
