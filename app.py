@@ -55,33 +55,45 @@ async def search_player(req: SearchRequest):
     if target.empty:
         return {"results": []}
 
-    # ได้ตัวคนต้นแบบ (Target)
-    target_row = target.iloc[0] # คนแรกที่เจอ
+    # 2. ดึงข้อมูลคนต้นแบบ (Target Info) **ต้องทำตรงนี้ก่อน**
+    target_row = target.iloc[0]
     target_idx = target.index[0]
-    target_vector = X_scaled[target_idx].reshape(1, -1)
     
-    # 2. คำนวณความเหมือน
-    sim_scores = cosine_similarity(target_vector, X_scaled)[0]
-    results_df = df.copy()
-    results_df['Similarity'] = sim_scores * 100
-    results_df = results_df[results_df['Archetype'] == target_role]
-    # 3. เลือก Top 5
-    top_5 = results_df.sort_values('Similarity', ascending=False).iloc[1:6]
-    
-    # 4. [เพิ่มใหม่!] เตรียมข้อมูลคนต้นแบบ (Target Info)
-    # เพื่อส่งกลับไปโชว์ที่หัวข้อเว็บ
+    # ประกาศตัวแปร target_role ตรงนี้เลย เพื่อให้เอาไปใช้ต่อได้
     target_role = target_row['Archetype'] if 'Archetype' in target_row else 'General'
+
+    # เตรียมข้อมูลคนต้นแบบส่งกลับ
     target_info = {
         "name": target_row['Player'],
-        "cluster": target_role,          # ชื่อ Cluster ที่ถูกต้องจาก Model ของคุณ
+        "cluster": target_role,
         "position": target_row.get('Pos', req.position),
         "squad": target_row['Squad']
     }
+
+    # 3. คำนวณความเหมือน
+    target_vector = X_scaled[target_idx].reshape(1, -1)
+    sim_scores = cosine_similarity(target_vector, X_scaled)[0]
     
-    # 5. เตรียมรายชื่อคนเหมือน (Results)
+    results_df = df.copy()
+    results_df['Similarity'] = sim_scores * 100
+    
+    # 4. กรองเฉพาะ Role เดียวกัน (ตามที่คุณต้องการ)
+    # ตอนนี้ใช้ target_role ได้แล้ว เพราะเราประกาศไว้ข้างบนแล้ว
+    results_df = results_df[results_df['Archetype'] == target_role]
+    
+    # 5. เลือก Top 5 (ตัดคนแรกออกเพราะคือตัวเอง)
+    # หมายเหตุ: การตัด .iloc[1:6] จะเวิร์คถ้าคนต้นแบบมีความเหมือนสูงสุด
+    # แต่ถ้ากรอง Role แล้วคนต้นแบบหายไป (ซึ่งไม่ควรเกิด) โค้ดนี้ก็ยังทำงานได้
+    top_5 = results_df.sort_values('Similarity', ascending=False)
+    
+    # กันเหนียว: ลบชื่อตัวเองออกจากผลลัพธ์ (ถ้ามี)
+    top_5 = top_5[top_5['Player'] != target_row['Player']].head(5)
+    
+    # 6. เตรียมข้อมูล Results ส่งกลับ
     response_data = []
     for _, row in top_5.iterrows():
         role = row['Archetype'] if 'Archetype' in row else 'General'
+        
         response_data.append({
             "name": row['Player'],
             "team": row['Squad'],
@@ -98,7 +110,7 @@ async def search_player(req: SearchRequest):
         "target": target_info, 
         "results": response_data
     }
-
+    
 # --- 4. ROUTE: แสดงหน้าเว็บ (HTML) ---
 @app.get("/", response_class=HTMLResponse)
 async def read_root():
