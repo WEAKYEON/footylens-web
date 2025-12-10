@@ -94,7 +94,7 @@ async def search_player(req: SearchRequest):
 async def read_root():
     html_path = os.path.join(base_dir, "index.html")
     if os.path.exists(html_path):
-        with open(templates/index.html, "r", encoding="utf-8") as f:
+        with open("templates/index.html", "r", encoding="utf-8") as f:
             return f.read()
     return "Error: index.html not found."
 
