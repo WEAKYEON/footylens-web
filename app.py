@@ -92,11 +92,17 @@ async def search_player(req: SearchRequest):
 # --- 4. ROUTE: แสดงหน้าเว็บ (HTML) ---
 @app.get("/", response_class=HTMLResponse)
 async def read_root():
+    # 1. ระบุตำแหน่งไฟล์ index.html (ให้อยู่ระดับเดียวกับ app.py)
     html_path = os.path.join(base_dir, "index.html")
+    
+    # 2. เช็กว่ามีไฟล์จริงไหม
     if os.path.exists(html_path):
-        with open("templates/index.html", "r", encoding="utf-8") as f:
+        # 3. แก้ตรงนี้! ให้เปิดไฟล์จาก html_path โดยตรง (ไม่ต้องมี templates/)
+        with open(html_path, "r", encoding="utf-8") as f:
             return f.read()
-    return "Error: index.html not found."
+            
+    # ถ้าหาไม่เจอ ให้ Print บอกว่าในโฟลเดอร์มีไฟล์อะไรบ้าง (ไว้ดู Log แก้บั๊ก)
+    return f"Error: index.html not found at {html_path}. Files inside root: {os.listdir(base_dir)}"
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7860)
