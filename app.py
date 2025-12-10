@@ -71,7 +71,7 @@ async def search_player(req: SearchRequest):
 @app.get("/", response_class=HTMLResponse)
 async def read_root():
     # อ่านไฟล์ index.html ส่งไปให้ Browser
-    with open("index.html", "r", encoding="utf-8") as f:
+    with open("templates/index.html", "r", encoding="utf-8") as f:
         return f.read()
 
 # สำหรับรัน Local test (ถ้าใช้ HF Docker ไม่ต้องแก้ตรงนี้)
