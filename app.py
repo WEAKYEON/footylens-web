@@ -64,7 +64,7 @@ async def search_player(req: SearchRequest):
     sim_scores = cosine_similarity(target_vector, X_scaled)[0]
     results_df = df.copy()
     results_df['Similarity'] = sim_scores * 100
-    
+    results_df = results_df[results_df['Archetype'] == target_role]
     # 3. เลือก Top 5
     top_5 = results_df.sort_values('Similarity', ascending=False).iloc[1:6]
     
