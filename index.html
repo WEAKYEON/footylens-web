@@ -150,11 +150,12 @@
             <div>
               <div class="text-sm text-emerald-300 mb-1">Reference Player</div>
               <div class="text-2xl font-bold">
-                Bruno Fernandes
-                <span class="text-sm font-normal text-emerald-300 ml-3 px-3 py-1 rounded-lg glass">Cluster: Creator</span>
+                <span id="ref-name">Bruno Fernandes</span>
+                
+                <span id="ref-cluster" class="text-sm font-normal text-emerald-300 ml-3 px-3 py-1 rounded-lg glass">Cluster: Creator</span>
               </div>
             </div>
-            <div class="text-emerald-200 font-medium">Position: MF</div>
+            <div id="ref-pos" class="text-emerald-200 font-medium">Position: MF</div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -424,6 +425,17 @@
       });
       
       const data = await response.json();
+
+      if (data.target) {
+        // เปลี่ยนชื่อคน
+        document.getElementById('ref-name').innerText = data.target.name;
+        
+        // เปลี่ยนชื่อ Cluster (จะแสดงเป็น Attacking Midfielder หรือชื่อตาม Model ของคุณ)
+        document.getElementById('ref-cluster').innerText = `Cluster: ${data.target.cluster}`;
+        
+        // เปลี่ยนตำแหน่ง
+        document.getElementById('ref-pos').innerText = `Position: ${data.target.position}`;
+      }
 
       // 3. ล้างข้อมูลเก่าในตารางทิ้ง
       tableBody.innerHTML = '';
