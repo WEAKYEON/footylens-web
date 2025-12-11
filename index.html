@@ -146,10 +146,18 @@
           <input id="team-input" type="text" placeholder="e.g., Manchester Utd"
             class="w-full p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 text-emerald-100 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all" />
   
-          <button id="search-btn" onclick="searchPlayer()"
-            class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 px-6 py-4 rounded-xl font-semibold shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 hover:scale-105">
-            Find Similar Players
-          </button>
+          <div class="mt-6 flex gap-3">
+            <button id="search-btn" type="button" onclick="searchPlayer()"
+              class="flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 px-6 py-4 rounded-xl font-semibold shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 hover:scale-105">
+              Find Similar Players
+            </button>
+          
+            <button type="button" onclick="resetSearch()"
+              class="px-5 py-4 rounded-xl bg-slate-800 border border-white/10 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold transition-all shadow-lg"
+              title="Reset Search">
+              ↺
+            </button>
+          </div>
   
           <p class="text-xs text-emerald-200/60 mt-3">* Results filtered by cluster and position, ranked by similarity
             score</p>
@@ -416,6 +424,8 @@
   <!-- PERF + CHART FIX: init after DOM parsed & libs loaded (defer) -->
   <script>
     let chartInstance = null;
+    let modalChartInstance = null; // กราฟใน Modal ✅
+    let referencePlayerData = null; // เก็บข้อมูลตัวต้นแบบ ✅
       function getAspectRatio() {
         const w = window.innerWidth;
         if (w < 420) return 1.3;     // taller a bit on very small screens
@@ -625,49 +635,122 @@
     // --- PLAYER MODAL FUNCTIONS ---
 
       async function openModal(name, team) {
-        const modal = document.getElementById('player-modal');
-        // โชว์ Modal ก่อนแต่เป็น Loading
-        modal.classList.remove('hidden');
+          const modal = document.getElementById('player-modal');
+          modal.classList.remove('hidden');
 
-        try {
-          const response = await fetch('/api/player_details', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: name, team: team })
-          });
-          const d = await response.json();
+          try {
+            const response = await fetch('/api/player_details', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: name, team: team })
+            });
+            const d = await response.json();
+            if (!d.name) return;
 
-          if (!d.name) return; // ถ้าไม่เจอข้อมูล
+            // ... (ส่วนอัปเดต Text/Stats เดิม คงไว้เหมือนเดิม) ...
+            document.getElementById('m-name').innerText = d.name;
+            document.getElementById('m-team').innerText = d.team;
+            document.getElementById('m-pos').innerText = d.pos;
+            document.getElementById('m-nation').innerText = d.nation;
+            document.getElementById('m-age').innerText = d.age + " yrs";
+            document.getElementById('m-cluster').innerText = d.cluster;
 
-          // อัปเดตข้อมูลใน Modal
-          document.getElementById('m-name').innerText = d.name;
-          document.getElementById('m-team').innerText = d.team;
-          document.getElementById('m-pos').innerText = d.pos;
-          document.getElementById('m-nation').innerText = d.nation;
-          document.getElementById('m-age').innerText = d.age + " yrs";
-          document.getElementById('m-cluster').innerText = d.cluster;
+            // Map Stats (ใส่โค้ดเดิมของคุณตรงนี้...)
+            if (d.pos === 'GK') {
+              // ... (Logic GK เดิม) ...
+              document.getElementById('lbl-gls').innerText = 'Save %'; document.getElementById('m-gls').innerText = d.gk_save_pct + '%';
+              document.getElementById('lbl-xg').innerText = 'PSxG+/-'; document.getElementById('m-xg').innerText = d.gk_psxg;
+              document.getElementById('lbl-sh').innerText = 'Clean Sheets'; document.getElementById('m-sh').innerText = d.gk_cs;
+              document.getElementById('m-ast').innerText = '-'; document.getElementById('m-sca').innerText = '-'; document.getElementById('m-prgp').innerText = d.prg_p;
+              document.getElementById('m-prgc').parentElement.querySelector('.text-xs').innerText = 'Sweeper Acts'; document.getElementById('m-prgc').innerText = d.gk_opa;
+              document.getElementById('m-drib').innerText = '-'; document.getElementById('m-touch').innerText = d.touches;
+              document.getElementById('m-tkl').innerText = '-'; document.getElementById('m-int').innerText = '-'; document.getElementById('m-aer').innerText = '-';
+            } else {
+              // ... (Logic Outfield เดิม) ...
+              document.getElementById('lbl-gls').innerText = 'Goals/90'; document.getElementById('m-gls').innerText = d.gls;
+              document.getElementById('lbl-xg').innerText = 'xG/90'; document.getElementById('m-xg').innerText = d.xg;
+              document.getElementById('lbl-sh').innerText = 'Shots/90'; document.getElementById('m-sh').innerText = d.sh;
+              document.getElementById('m-ast').innerText = d.ast; document.getElementById('m-sca').innerText = d.sca; document.getElementById('m-prgp').innerText = d.prg_p;
+              document.getElementById('m-prgc').parentElement.querySelector('.text-xs').innerText = 'Prog.Carry'; document.getElementById('m-prgc').innerText = d.prg_c;
+              document.getElementById('m-drib').innerText = d.succ_drib; document.getElementById('m-touch').innerText = d.touches;
+              document.getElementById('m-tkl').innerText = d.tkl; document.getElementById('m-int').innerText = d.int; document.getElementById('m-aer').innerText = d.aer_won;
+            }
 
-          // Stats
-          document.getElementById('m-gls').innerText = d.gls;
-          document.getElementById('m-xg').innerText = d.xg;
-          document.getElementById('m-sh').innerText = d.sh;
+            // ✅ [NEW] สร้าง Radar Chart เปรียบเทียบ
+            const ctx = document.getElementById('modalRadarChart');
+            if (modalChartInstance) modalChartInstance.destroy(); // ล้างกราฟเก่า
 
-          document.getElementById('m-ast').innerText = d.ast;
-          document.getElementById('m-sca').innerText = d.sca;
-          document.getElementById('m-prgp').innerText = d.prg_p;
+            // เตรียมข้อมูล
+            let labels, p1_data, p2_data;
 
-          document.getElementById('m-prgc').innerText = d.prg_c;
-          document.getElementById('m-drib').innerText = d.succ_drib;
-          document.getElementById('m-touch').innerText = d.touches;
+            if (d.pos === 'GK') {
+              labels = ['Shot Stop', 'Sweeping', 'Passing', 'Saves %', 'Clean Sheet'];
+              // ใช้ percentile จาก backend
+              p1_data = [d.radar.ShotStopping, d.radar.Sweeping, d.radar.Distribution, d.gk_save_pct, d.radar.Physical];
+              // (หมายเหตุ: GK ใช้ค่าดิบบางตัวผสม percentile ได้ถ้าจำเป็น แต่ใช้ radar.xxx จะสวยกว่า)
+              p1_data = [d.radar.ShotStopping, d.radar.Sweeping, d.radar.Distribution, d.radar.Defending, d.radar.Physical];
+            } else {
+              labels = ['Attack', 'xG', 'Create', 'Pass', 'Dribble', 'Defense', 'Physical'];
+              p1_data = [
+                d.radar.Attacking, d.radar.xG, d.radar.Creativity,
+                d.radar.Passing, d.radar.Dribbling, d.radar.Defending, d.radar.Physical
+              ];
+            }
 
-          document.getElementById('m-tkl').innerText = d.tkl;
-          document.getElementById('m-int').innerText = d.int;
-          document.getElementById('m-block').innerText = d.blocks;
+            const datasets = [{
+              label: d.name,
+              data: p1_data,
+              backgroundColor: 'rgba(16, 185, 129, 0.5)', // Emerald
+              borderColor: '#10b981',
+              borderWidth: 2,
+              pointBackgroundColor: '#fff'
+            }];
 
-        } catch (e) {
-          console.error(e);
+            // ถ้ามี Reference Player และไม่ใช่คนเดียวกัน ให้เพิ่มกราฟเทียบ
+            if (referencePlayerData && referencePlayerData.name !== d.name) {
+              let p2_vals;
+              if (d.pos === 'GK') {
+                p2_vals = [referencePlayerData.radar.ShotStopping, referencePlayerData.radar.Sweeping, referencePlayerData.radar.Distribution, referencePlayerData.radar.Defending, referencePlayerData.radar.Physical];
+              } else {
+                p2_vals = [
+                  referencePlayerData.radar.Attacking, referencePlayerData.radar.xG, referencePlayerData.radar.Creativity,
+                  referencePlayerData.radar.Passing, referencePlayerData.radar.Dribbling, referencePlayerData.radar.Defending, referencePlayerData.radar.Physical
+                ];
+              }
+
+              datasets.push({
+                label: referencePlayerData.name, // ชื่อตัวต้นแบบ
+                data: p2_vals,
+                backgroundColor: 'rgba(251, 191, 36, 0.4)', // Amber/Yellow
+                borderColor: '#fbbf24',
+                borderWidth: 2,
+                pointBackgroundColor: '#fff'
+              });
+            }
+
+            modalChartInstance = new Chart(ctx, {
+              type: 'radar',
+              data: { labels: labels, datasets: datasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  r: {
+                    angleLines: { color: 'rgba(255,255,255,0.1)' },
+                    grid: { color: 'rgba(255,255,255,0.1)' },
+                    pointLabels: { color: '#a7f3d0', font: { size: 11 } },
+                    ticks: { display: false, max: 100, min: 0 },
+                    suggestedMin: 0, suggestedMax: 100
+                  }
+                },
+                plugins: {
+                  legend: { labels: { color: '#fff' } }
+                }
+              }
+            });
+
+          } catch (e) { console.error(e); }
         }
-      }
 
       function closeModal() {
         document.getElementById('player-modal').classList.add('hidden');
@@ -719,6 +802,14 @@
           alert("Player not found!");
           return;
         }
+        try {
+          const refRes = await fetch('/api/player_details', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: data.target.name, team: data.target.squad })
+          });
+          referencePlayerData = await refRes.json();
+        } catch (e) { console.error("Ref stats error", e); }
 
         const refNameEl = document.getElementById('ref-name');
         refNameEl.innerText = data.target.name;
@@ -793,6 +884,63 @@
         searchBtn.innerText = originalBtnText;
         searchBtn.disabled = false;
       }
+    }
+
+    // --- RESET FUNCTION ---
+  function resetSearch() {
+    // 1. ล้างช่อง Input
+    document.getElementById('player-search-input').value = '';
+    document.getElementById('team-input').value = '';
+    document.getElementById('pos-select').value = 'All';
+
+    // 2. คืนค่า Reference Player Display
+    const refNameEl = document.getElementById('ref-name');
+    refNameEl.innerText = 'Player Name';
+    // เอา Click Event ออก (ไม่ให้กดแล้วเด้ง Modal)
+    refNameEl.classList.remove('cursor-pointer', 'hover:text-emerald-400', 'transition-colors');
+    refNameEl.onclick = null;
+
+    document.getElementById('ref-team').innerText = 'Team: -';
+    document.getElementById('ref-cluster').innerText = 'Cluster: -';
+    document.getElementById('ref-pos').innerText = 'Position: -';
+
+    // 3. ล้างตาราง
+    document.getElementById('player-table-body').innerHTML = 
+      '<tr><td colspan="6" class="text-center py-8 text-emerald-100/40">Enter a name to start scouting...</td></tr>';
+    
+    document.getElementById('wonderkid-table-body').innerHTML = 
+      '<tr><td colspan="7" class="text-center py-8 text-purple-200/40">Enter a name to find wonderkids...</td></tr>';
+
+    // 4. ล้างตัวแปร Global (เพื่อไม่ให้กราฟ Radar ใน Modal จำค่าเก่า)
+    referencePlayerData = null;
+  }
+  // --- RESET FUNCTION ---
+    function resetSearch() {
+      // 1. ล้างช่อง Input
+      document.getElementById('player-search-input').value = '';
+      document.getElementById('team-input').value = '';
+      document.getElementById('pos-select').value = 'All';
+
+      // 2. คืนค่า Reference Player Display
+      const refNameEl = document.getElementById('ref-name');
+      refNameEl.innerText = 'Player Name';
+      // เอา Click Event ออก (ไม่ให้กดแล้วเด้ง Modal)
+      refNameEl.classList.remove('cursor-pointer', 'hover:text-emerald-400', 'transition-colors');
+      refNameEl.onclick = null;
+
+      document.getElementById('ref-team').innerText = 'Team: -';
+      document.getElementById('ref-cluster').innerText = 'Cluster: -';
+      document.getElementById('ref-pos').innerText = 'Position: -';
+
+      // 3. ล้างตาราง
+      document.getElementById('player-table-body').innerHTML =
+        '<tr><td colspan="6" class="text-center py-8 text-emerald-100/40">Enter a name to start scouting...</td></tr>';
+
+      document.getElementById('wonderkid-table-body').innerHTML =
+        '<tr><td colspan="7" class="text-center py-8 text-purple-200/40">Enter a name to find wonderkids...</td></tr>';
+
+      // 4. ล้างตัวแปร Global (เพื่อไม่ให้กราฟ Radar ใน Modal จำค่าเก่า)
+      referencePlayerData = null;
     }
     // --- AUTOCOMPLETE SUGGESTIONS (WITH TEAM) ---
 
@@ -887,24 +1035,30 @@
         </div>
       </div>
 
-      <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-950/80">
+      <div class="px-6 pt-6 pb-2 bg-slate-950/80 flex justify-center">
+        <div class="relative h-64 w-full max-w-sm">
+          <canvas id="modalRadarChart"></canvas>
+        </div>
+      </div>
 
+      <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-950/80">
+      
         <div class="space-y-3">
           <div class="text-xs font-bold text-rose-400 uppercase tracking-wider">Attacking</div>
           <div>
-            <div class="text-xs text-slate-400">Goals/90</div>
+            <div id="lbl-gls" class="text-xs text-slate-400">Goals/90</div>
             <div id="m-gls" class="text-lg font-mono font-medium">-</div>
           </div>
           <div>
-            <div class="text-xs text-slate-400">xG/90</div>
+            <div id="lbl-xg" class="text-xs text-slate-400">xG/90</div>
             <div id="m-xg" class="text-lg font-mono font-medium">-</div>
           </div>
           <div>
-            <div class="text-xs text-slate-400">Shots/90</div>
+            <div id="lbl-sh" class="text-xs text-slate-400">Shots/90</div>
             <div id="m-sh" class="text-lg font-mono font-medium">-</div>
           </div>
         </div>
-
+      
         <div class="space-y-3">
           <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">Creative</div>
           <div>
@@ -920,7 +1074,7 @@
             <div id="m-prgp" class="text-lg font-mono font-medium">-</div>
           </div>
         </div>
-
+      
         <div class="space-y-3">
           <div class="text-xs font-bold text-sky-400 uppercase tracking-wider">Possession</div>
           <div>
@@ -928,7 +1082,7 @@
             <div id="m-prgc" class="text-lg font-mono font-medium">-</div>
           </div>
           <div>
-            <div class="text-xs text-slate-400">Dribbles</div>
+            <div class="text-xs text-slate-400">Succ. Dribbles</div>
             <div id="m-drib" class="text-lg font-mono font-medium">-</div>
           </div>
           <div>
@@ -936,9 +1090,9 @@
             <div id="m-touch" class="text-lg font-mono font-medium">-</div>
           </div>
         </div>
-
+      
         <div class="space-y-3">
-          <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Defense</div>
+          <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Def/Phys</div>
           <div>
             <div class="text-xs text-slate-400">Tackles</div>
             <div id="m-tkl" class="text-lg font-mono font-medium">-</div>
@@ -948,11 +1102,11 @@
             <div id="m-int" class="text-lg font-mono font-medium">-</div>
           </div>
           <div>
-            <div class="text-xs text-slate-400">Blocks</div>
-            <div id="m-block" class="text-lg font-mono font-medium">-</div>
+            <div class="text-xs text-slate-400">Aerials Won</div>
+            <div id="m-aer" class="text-lg font-mono font-medium">-</div>
           </div>
         </div>
-
+      
       </div>
 
       <div class="p-4 bg-slate-900/50 border-t border-white/5 text-center text-xs text-slate-500">
