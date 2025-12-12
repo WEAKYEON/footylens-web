@@ -32,17 +32,17 @@ if not df.empty and features:
 else:
     X_scaled = np.array([])
 
-# --- [NEW] LOGIC V48: ฟังก์ชันระบุ Role ฉบับสมบูรณ์ (Rice/Damsgaard/Rogers Fix) ---
-def get_detailed_role_v48(row):
+def get_detailed_role_v57(row):
     if pd.isna(row['Pos']): return "General Player"
     pos = str(row['Pos']).split(',')[0].strip()
 
-    # GK
+    # ... (GK & DF Logic คงเดิม) ...
+    # ========== 0. GOALKEEPERS ==========
     if pos == 'GK':
         if row.get('GK_Sweeper_Ability', 0) > 1.2: return 'Sweeper Keeper'
         return 'Shot Stopper'
 
-    # DEFENDERS
+    # ========== DEFENDERS (DF) ==========
     if pos == 'DF':
         is_crosser = row.get('Crs_per_90', 0) > 1.5
         is_strong_air = (row.get('Aerial_Dominance', 0) > 1.5) and (not is_crosser)
@@ -55,6 +55,9 @@ def get_detailed_role_v48(row):
         is_carrier = (row['PrgC_per_90'] > 2.2)
         if (is_creator or is_carrier or is_crosser) and not is_strong_air: return "Attacking Fullback"
 
+        is_modern_bpd = (row['PrgP_per_90'] > 3.0) and (row['PrgC_per_90'] > 1.0)
+        if is_modern_bpd and not is_crosser: return "Ball-Playing Defender"
+
         if (row['PrgP_per_90'] > 4.5): return "Ball-Playing Defender"
         
         is_workhorse_fb = (row['Def_Workrate'] > 4.0)
@@ -63,17 +66,31 @@ def get_detailed_role_v48(row):
 
         return "Stopper Defender"
 
-    # MIDFIELDERS
+    # ========== MIDFIELDERS (MF) ==========
     if pos == 'MF':
-        is_deep_controller = (row['Gls_per_90'] < 0.15) and (row['PrgP_per_90'] > 5.5) and (row['SCA_per_90'] < 3.6)
+        # 1. 🟢 [FIX] Defensive Midfielder (The Destroyer)
+        # เพิ่มเงื่อนไข: ต้องไม่ใช่ตัวสร้างสรรค์เกม (SCA < 3.2)
+        if (row['Def_Workrate'] > 4.5) and (row['SCA_per_90'] < 3.2): 
+            return "Defensive Midfielder"
+
+        # 2. Central Midfielder (The Engine)
+        is_engine = (row['Def_Workrate'] > 3.6) and (row['PrgC_per_90'] < 2.0)
+        if is_engine: return "Central Midfielder"
+
+        # 3. Central Midfielder (Deep Controller)
+        is_deep_controller = (row['Gls_per_90'] < 0.15) and \
+                             (row['PrgP_per_90'] > 5.5) and \
+                             (row['SCA_per_90'] < 3.6)
         if is_deep_controller: return "Central Midfielder"
 
         is_controller = (row['Gls_per_90'] < 0.15) and (row['PrgP_per_90'] > 8.0)
         if is_controller: return "Central Midfielder"
 
+        # 4. Attacking Midfielder Check
         is_god_tier = (row['SCA_per_90'] > 4.5)
         if is_god_tier: return "Attacking Midfielder"
 
+        # Damsgaard (SCA 3.7, PrgP 7.2) จะมาตกที่นี่
         is_creative_passer = (row['SCA_per_90'] > 3.5) and (row['PrgP_per_90'] > 5.0)
         if is_creative_passer: return "Attacking Midfielder"
 
@@ -90,10 +107,10 @@ def get_detailed_role_v48(row):
         is_static = row['PrgC_per_90'] < 2.0
         if is_high_passer and is_static: return "Deep-Lying Playmaker"
 
-        if row['Def_Workrate'] > 4.5: return "Defensive Midfielder"
+        if row['Def_Workrate'] > 3.8: return "Defensive Midfielder" 
         return "Central Midfielder"
 
-    # FORWARDS
+    # ========== FORWARDS (FW) ==========
     if pos == 'FW':
         is_aerial_monster = row.get('Aerial_Dominance', 0) > 3.5
         if is_aerial_monster: return "Target Man"
@@ -111,17 +128,21 @@ def get_detailed_role_v48(row):
 
         if row['Gls_per_90'] > 0.68: return "Complete Forward"
         
-        is_pure_target = (row['PrgP_per_90'] < 1.8) and (row['PrgC_per_90'] < 2.0)
+        is_pure_target = (row['PrgP_per_90'] < 1.8) and (row['PrgC_per_90'] < 2.0) and (row.get('Aerial_Dominance', 0) > 2.1)
         if is_pure_target: return "Target Man"
 
+        is_high_volume = (row['Sh_per_90'] > 2.4) and (row['PrgC_per_90'] < 2.2)
+        is_clinical = (row['Gls_per_90'] > 0.45) and (row['PrgC_per_90'] < 1.8)
+        if is_high_volume or is_clinical: return "Poacher"
+
         if row['PrgC_per_90'] <= 1.5: return "Poacher"
+        
         return "Complete Forward"
 
     return "General Player"
-
 # คำนวณ Role ใหม่ทุกครั้งที่เริ่ม App
 if not df.empty:
-    df['Archetype'] = df.apply(get_detailed_role_v48, axis=1)
+    df['Archetype'] = df.apply(get_detailed_role_v57, axis=1)
 
 # --- 2. API MODELS ---
 class SearchRequest(BaseModel):
