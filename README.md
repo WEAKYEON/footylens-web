@@ -55,4 +55,7 @@
 ## Note for Academics (หมายเหตุสำหรับโปรเจกต์)
 โปรเจกต์นี้ออกแบบมาเพื่อสาธิตการนำ AI มาใช้แก้ปัญหาในโลกจริง (Real-world Application) ในอุตสาหกรรมกีฬา โดยเน้นที่ความแม่นยำของ Data Pipeline และความสามารถในการอธิบายผลลัพธ์ (Explainability) ของโมเดล
 
+## Live Demo
+Check out the live demo here: [https://huggingface.co/spaces/WEAKYEON/soybeanAI](https://huggingface.co/spaces/downloadlovedy/footylens-web)
+
 ---
